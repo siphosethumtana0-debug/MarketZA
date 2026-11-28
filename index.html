@@ -4,17 +4,18 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>MarketZA — Buy & Sell Locally</title>
-<script src="https://jsdelivr.net"></script>
+<script src="https://unpkg.com"></script>
 <style>
 * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 body { margin: 0; background: #f1f5f9; color: #0f172a; padding-bottom: 85px; }
 header { background: #059669; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 30; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
 .brand { font-size: 20px; font-weight: 800; }
 .badge { font-size: 11px; background: #047857; padding: 3px 8px; border-radius: 99px; margin-left: 6px; }
-.btn { border: none; border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.btn { border: none; border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-block; text-align: center; }
 .btn-white { background: #fff; color: #047857; }
 .btn-green { background: #059669; color: #fff; }
 .btn-dark { background: #0f172a; color: #fff; }
+.btn-wa { background: #25D366; color: #fff; width: 100%; margin-bottom: 10px; }
 .container { max-width: 720px; margin: 0 auto; padding: 14px; }
 input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; margin-bottom: 10px; background: #fff; }
 .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; }
@@ -35,7 +36,7 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cb
 .modal-head h2 { margin: 0; font-size: 18px; }
 .close-btn { background: none; border: none; font-size: 24px; color: #64748b; cursor: pointer; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.chat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; height: 130px; overflow-y: auto; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+.chat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; height: 120px; overflow-y: auto; padding: 10px; margin-bottom: 8px; font-size: 13px; }
 .msg { margin-bottom: 6px; }
 .msg.me { text-align: right; }
 .msg span { display: inline-block; padding: 6px 10px; border-radius: 10px; background: #fff; border: 1px solid #e2e8f0; }
@@ -49,7 +50,9 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cb
 <span class="brand">MarketZA</span>
 <span class="badge">Gqeberha / PE</span>
 </div>
-<div id="authArea"></div>
+<div id="authArea">
+<button class="btn btn-white" onclick="openModal('authModal')">Sign In</button>
+</div>
 </header>
 
 <div class="container">
@@ -114,6 +117,7 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cb
 </select>
 <input id="itemLocation" type="text" placeholder="Area (e.g. Ibhayi)" />
 </div>
+<input id="itemPhone" type="tel" placeholder="WhatsApp Number (optional, e.g. 0712345678)" />
 <textarea id="itemDesc" rows="3" placeholder="Describe your item..."></textarea>
 <label style="font-size:12px;color:#475569;display:block;margin-bottom:4px;">Upload Photo</label>
 <input id="itemImage" type="file" accept="image/*" />
@@ -134,8 +138,9 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cb
 <img id="detailImg" style="width:100%;height:190px;object-fit:cover;border-radius:10px;margin-bottom:8px;background:#e2e8f0;" />
 <p id="detailMeta" class="meta" style="margin-bottom:8px;"></p>
 <p id="detailDesc" style="font-size:14px;margin:0 0 12px;"></p>
+<div id="detailActions"></div>
 <div style="border-top:1px solid #e2e8f0;padding-top:10px;">
-<p style="font-size:11px;font-weight:700;color:#64748b;margin:0 0 6px;">CHAT WITH SELLER</p>
+<p style="font-size:11px;font-weight:700;color:#64748b;margin:0 0 6px;">IN-APP CHAT WITH SELLER</p>
 <div id="chatBox" class="chat-box"></div>
 <div style="display:flex;gap:6px;">
 <input id="chatInput" type="text" placeholder="Ask if still available..." style="margin:0;" />
@@ -148,14 +153,18 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cb
 <script>
 const SUPABASE_URL = 'https://supabase.co';
 const SUPABASE_KEY = 'sb_publishable_4bM4VEwqU0wcrM9WXc0kBA_qWIZobx8';
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
+let db = null;
 let currentUser = null;
 let allListings = [];
 let selectedCategory = 'All';
 let activeListing = null;
 
 async function init() {
+if (!window.supabase) {
+document.getElementById('listingsGrid').innerHTML = '<p style="grid-column:1/-1;color:red;text-align:center;">Database library failed to load. Check internet and refresh.</p>';
+return;
+}
+db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const { data: { session } } = await db.auth.getSession();
 currentUser = session ? session.user : null;
 updateAuthUI();
@@ -175,18 +184,3 @@ async function handleAuth(type) {
 const email = document.getElementById('authEmail').value.trim();
 const password = document.getElementById('authPassword').value.trim();
 const full_name = document.getElementById('authName').value.trim() || email.split('@').shift();
-const location = document.getElementById('authLocation').value.trim() || 'Ibhayi';
-
-if (!email || !password) return alert('Enter email and password.');
-
-if (type === 'signup') {
-const { data, error } = await db.auth.signUp({ email, password });
-if (error) return alert(error.message);
-if (data.user) {
-await db.from('profiles').upsert({ id: data.user.id, full_name, location });
-currentUser = data.user;
-updateAuthUI();
-closeModal('authModal');
-alert('Welcome to MarketZA!');
-}
-} else {
