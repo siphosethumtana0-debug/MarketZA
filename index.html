@@ -3,30 +3,33 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MarketZA — Buy & Sell Locally</title>
-<script src="https://unpkg.com"></script>
+<title>MarketZA — Local Business Marketplace</title>
 <style>
 * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 body { margin: 0; background: #f1f5f9; color: #0f172a; padding-bottom: 85px; }
 header { background: #059669; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 30; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
 .brand { font-size: 20px; font-weight: 800; }
 .badge { font-size: 11px; background: #047857; padding: 3px 8px; border-radius: 99px; margin-left: 6px; }
-.btn { border: none; border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-block; text-align: center; }
+.btn { border: none; border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-block; text-align: center; }
 .btn-white { background: #fff; color: #047857; }
 .btn-green { background: #059669; color: #fff; }
+.btn-gold { background: #f59e0b; color: #fff; width: 100%; margin-bottom: 8px; }
 .btn-dark { background: #0f172a; color: #fff; }
-.btn-wa { background: #25D366; color: #fff; width: 100%; margin-bottom: 10px; }
+.btn-wa { background: #25D366; color: #fff; width: 100%; margin-bottom: 8px; }
 .container { max-width: 720px; margin: 0 auto; padding: 14px; }
 input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; margin-bottom: 10px; background: #fff; }
 .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; }
 .cat-btn { border: 1px solid #cbd5e1; background: #fff; color: #334155; padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .cat-btn.active { background: #059669; color: #fff; border-color: #059669; }
 .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.card { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); cursor: pointer; }
+.card { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); cursor: pointer; position: relative; }
+.card.featured { border: 2px solid #f59e0b; }
+.feat-tag { position: absolute; top: 8px; left: 8px; background: #f59e0b; color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
 .card img { width: 100%; height: 140px; object-fit: cover; background: #e2e8f0; display: block; }
 .card-body { padding: 10px; }
 .price { color: #059669; font-weight: 800; font-size: 15px; margin: 0 0 2px; }
-.title { font-weight: 600; font-size: 14px; margin: 0 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title { font-weight: 600; font-size: 14px; margin: 0 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.biz { font-size: 11px; font-weight: 700; color: #0f172a; margin: 0 0 2px; }
 .meta { font-size: 11px; color: #64748b; margin: 0; }
 .fab { position: fixed; bottom: 20px; right: 20px; background: #059669; color: #fff; border: none; border-radius: 99px; padding: 14px 20px; font-size: 15px; font-weight: 700; box-shadow: 0 4px 12px rgba(5,150,105,0.4); cursor: pointer; z-index: 30; }
 .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
@@ -36,7 +39,7 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cb
 .modal-head h2 { margin: 0; font-size: 18px; }
 .close-btn { background: none; border: none; font-size: 24px; color: #64748b; cursor: pointer; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.chat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; height: 120px; overflow-y: auto; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+.chat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; height: 110px; overflow-y: auto; padding: 10px; margin-bottom: 8px; font-size: 13px; }
 .msg { margin-bottom: 6px; }
 .msg.me { text-align: right; }
 .msg span { display: inline-block; padding: 6px 10px; border-radius: 10px; background: #fff; border: 1px solid #e2e8f0; }
@@ -56,36 +59,37 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cb
 </header>
 
 <div class="container">
-<input id="searchInput" type="text" placeholder="Search items or suburb (e.g. Ibhayi, Walmer)..." oninput="renderListings()" />
+<input id="searchInput" type="text" placeholder="Search products, businesses, or suburb..." oninput="renderListings()" />
 <div class="cats">
 <button class="cat-btn active" onclick="setCategory('All', this)">All</button>
 <button class="cat-btn" onclick="setCategory('Electronics', this)">Electronics</button>
 <button class="cat-btn" onclick="setCategory('Vehicles', this)">Vehicles</button>
 <button class="cat-btn" onclick="setCategory('Home & Garden', this)">Home & Garden</button>
 <button class="cat-btn" onclick="setCategory('Fashion', this)">Fashion</button>
+<button class="cat-btn" onclick="setCategory('Food & Services', this)">Food & Services</button>
 <button class="cat-btn" onclick="setCategory('Other', this)">Other</button>
 </div>
 <div id="listingsGrid" class="grid">
-<p style="grid-column:1/-1;text-align:center;color:#64748b;">Loading listings...</p>
+<p style="grid-column:1/-1;text-align:center;color:#64748b;">Connecting to MarketZA...</p>
 </div>
 </div>
 
-<button class="fab" onclick="openSellModal()">+ Sell Item</button>
+<button class="fab" onclick="openSellModal()">+ Post Business Item</button>
 
 <!-- Auth Modal -->
 <div id="authModal" class="modal">
 <div class="modal-box">
 <div class="modal-head">
-<h2>Sign In / Sign Up</h2>
+<h2>Business & Buyer Account</h2>
 <button class="close-btn" onclick="closeModal('authModal')">&times;</button>
 </div>
-<input id="authName" type="text" placeholder="Full Name (for Sign Up)" />
-<input id="authLocation" type="text" placeholder="Suburb (e.g. Ibhayi, Summerstrand)" />
+<input id="authName" type="text" placeholder="Business or Full Name (for Sign Up)" />
+<input id="authLocation" type="text" placeholder="Suburb (e.g. Ibhayi, Walmer)" />
 <input id="authEmail" type="email" placeholder="Email address" />
 <input id="authPassword" type="password" placeholder="Password (min 6 chars)" />
 <div class="row">
-<button class="btn btn-green" onclick="handleAuth('login')">Log In</button>
-<button class="btn btn-dark" onclick="handleAuth('signup')">Sign Up</button>
+<button id="loginBtn" class="btn btn-green" onclick="handleAuth('login')">Log In</button>
+<button id="signupBtn" class="btn btn-dark" onclick="handleAuth('signup')">Sign Up</button>
 </div>
 </div>
 </div>
@@ -94,10 +98,10 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cb
 <div id="sellModal" class="modal">
 <div class="modal-box">
 <div class="modal-head">
-<h2>List an Item for Sale</h2>
+<h2>Post Business Item</h2>
 <button class="close-btn" onclick="closeModal('sellModal')">&times;</button>
 </div>
-<input id="itemTitle" type="text" placeholder="Item title (e.g. iPhone 13 128GB)" />
+<input id="itemTitle" type="text" placeholder="Product or Service Name" />
 <div class="row">
 <input id="itemPrice" type="number" placeholder="Price in ZAR (R)" />
 <select id="itemCategory">
@@ -105,27 +109,28 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cb
 <option>Vehicles</option>
 <option>Home & Garden</option>
 <option>Fashion</option>
+<option>Food & Services</option>
 <option>Other</option>
 </select>
 </div>
 <div class="row">
 <select id="itemCondition">
-<option>New</option>
-<option selected>Like New</option>
+<option selected>New</option>
+<option>Like New</option>
 <option>Good</option>
-<option>Fair</option>
+<option>Service</option>
 </select>
 <input id="itemLocation" type="text" placeholder="Area (e.g. Ibhayi)" />
 </div>
-<input id="itemPhone" type="tel" placeholder="WhatsApp Number (optional, e.g. 0712345678)" />
-<textarea id="itemDesc" rows="3" placeholder="Describe your item..."></textarea>
-<label style="font-size:12px;color:#475569;display:block;margin-bottom:4px;">Upload Photo</label>
+<input id="itemPhone" type="tel" placeholder="Business WhatsApp (e.g. 0712345678)" />
+<textarea id="itemDesc" rows="3" placeholder="Describe your business item, delivery options, hours..."></textarea>
+<label style="font-size:12px;color:#475569;display:block;margin-bottom:4px;">Product Photo</label>
 <input id="itemImage" type="file" accept="image/*" />
-<button id="postBtn" class="btn btn-green" style="width:100%;" onclick="createListing()">Post Listing</button>
+<button id="postBtn" class="btn btn-green" style="width:100%;" onclick="createListing()">Publish Free Listing</button>
 </div>
 </div>
 
-<!-- Detail & Chat Modal -->
+<!-- Detail, Boost & Chat Modal -->
 <div id="detailModal" class="modal">
 <div class="modal-box">
 <div class="modal-head">
@@ -140,10 +145,10 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cb
 <p id="detailDesc" style="font-size:14px;margin:0 0 12px;"></p>
 <div id="detailActions"></div>
 <div style="border-top:1px solid #e2e8f0;padding-top:10px;">
-<p style="font-size:11px;font-weight:700;color:#64748b;margin:0 0 6px;">IN-APP CHAT WITH SELLER</p>
+<p style="font-size:11px;font-weight:700;color:#64748b;margin:0 0 6px;">MESSAGE BUSINESS</p>
 <div id="chatBox" class="chat-box"></div>
 <div style="display:flex;gap:6px;">
-<input id="chatInput" type="text" placeholder="Ask if still available..." style="margin:0;" />
+<input id="chatInput" type="text" placeholder="Ask about stock or delivery..." style="margin:0;" />
 <button class="btn btn-green" onclick="sendMessage()">Send</button>
 </div>
 </div>
@@ -153,34 +158,26 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cb
 <script>
 const SUPABASE_URL = 'https://supabase.co';
 const SUPABASE_KEY = 'sb_publishable_4bM4VEwqU0wcrM9WXc0kBA_qWIZobx8';
+const PAYSTACK_PUBLIC_KEY = 'YOUR_PAYSTACK_PUBLIC_KEY';
+const BOOST_FEE_ZAR = 25;
+
 let db = null;
 let currentUser = null;
 let allListings = [];
 let selectedCategory = 'All';
 let activeListing = null;
 
+function loadScript(src) {
+return new Promise((resolve, reject) => {
+const s = document.createElement('script');
+s.src = src;
+s.onload = resolve;
+s.onerror = reject;
+document.head.appendChild(s);
+});
+}
+
 async function init() {
+try {
 if (!window.supabase) {
-document.getElementById('listingsGrid').innerHTML = '<p style="grid-column:1/-1;color:red;text-align:center;">Database library failed to load. Check internet and refresh.</p>';
-return;
-}
-db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const { data: { session } } = await db.auth.getSession();
-currentUser = session ? session.user : null;
-updateAuthUI();
-await loadListings();
-}
-
-function updateAuthUI() {
-const area = document.getElementById('authArea');
-if (currentUser) {
-area.innerHTML = '<button class="btn btn-white" onclick="logout()">Logout</button>';
-} else {
-area.innerHTML = '<button class="btn btn-white" onclick="openModal(\'authModal\')">Sign In</button>';
-}
-}
-
-async function handleAuth(type) {
-const email = document.getElementById('authEmail').value.trim();
-const password = document.getElementById('authPassword').value.trim();
-const full_name = document.getElementById('authName').value.trim() || email.split('@').shift();
+await loadScript('https://jsdelivr.net')
